@@ -7,8 +7,12 @@ api() {
   curl --silent --show-error --fail-with-body --max-time 10 "$@"
 }
 
-# Use Node for JSON parsing so the script also works without jq.
+# Fall back to Node on machines without jq.
 json() {
+  if command -v jq >/dev/null 2>&1; then
+    jq -er ".$1"
+    return
+  fi
   node -e '
     const data = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
     const value = process.argv[1].split(".").reduce((object, key) => object[key], data);
