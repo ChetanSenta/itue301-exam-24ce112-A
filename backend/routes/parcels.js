@@ -1,0 +1,10 @@
+const router = require('express').Router();
+const { book, mine, cancel, updateStatus } = require('../controllers/parcelController');
+const guard = require('../middleware/authGuard');
+const authorize = require('../middleware/authorize');
+const validate = require('../middleware/validateParcel');
+router.post('/', guard, authorize('customer'), validate, book);
+router.get('/my', guard, authorize('customer'), mine);
+router.patch('/:id/cancel', guard, cancel);
+router.patch('/:id/status', guard, authorize('agent'), updateStatus);
+module.exports = router;
