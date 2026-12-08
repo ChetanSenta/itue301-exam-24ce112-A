@@ -1,6 +1,15 @@
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const Customer = require('../models/Customer');
+const emailPattern = /^[^\s@]+@[^\s@]+$/;
+
+function validEmail(email) {
+  return typeof email === 'string' && emailPattern.test(email.trim());
+}
+
+function validPassword(password) {
+  return typeof password === 'string' && password.length > 0 && Buffer.byteLength(password) <= 72;
+}
 
 function profile(customer) {
   const { id, name, email, role } = customer;
@@ -10,8 +19,18 @@ function profile(customer) {
 exports.register = async (req, res, next) => {
   try {
     const { name, email, password, phone } = req.body ?? {};
-    if (typeof password !== 'string' || !password || Buffer.byteLength(password) > 72) {
+    if (typeof name !== 'string' || !name.trim()) {
+      return res.status(400).json({ success: false, message: 'Enter your name.' });
+    }
+    if (!validEmail(email)) {
+      return res.status(400).json({ success: false, message: 'Enter a valid email address.' });
+    }
+    if (!validPassword(password)) {
       return res.status(400).json({ success: false, message: 'Password must be 1 to 72 bytes.' });
+    }
+    if (password.length < 8 || !/[A-Z]/.test(password) || !/[a-z]/.test(password) ||
+        !/[0-9]/.test(password) || !/[^A-Za-z0-9\s]/.test(password)) {
+      return res.status(400).json({ success: false, message: 'Use at least 8 characters, including an uppercase letter, a lowercase letter, a number, and a symbol.' });
     }
     const customer = await Customer.create({
       name, email, phone, password: await bcrypt.hash(password, 10), role: 'customer'
@@ -25,7 +44,7 @@ exports.register = async (req, res, next) => {
 exports.login = async (req, res, next) => {
   try {
     const { email, password } = req.body ?? {};
-    if (typeof email !== 'string' || typeof password !== 'string' || Buffer.byteLength(password) > 72) {
+    if (!validEmail(email) || !validPassword(password)) {
       return res.status(400).json({ success: false, message: 'Enter a valid email and password.' });
     }
     const customer = await Customer.findOne({ email: email.trim().toLowerCase() }).select('+password');
