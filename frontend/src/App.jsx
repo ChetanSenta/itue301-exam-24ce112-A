@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Link, Route, Routes } from 'react-router-dom';
 import NavBar from './components/NavBar.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import LoginPage from './pages/LoginPage.jsx';
@@ -22,7 +22,10 @@ export default function App() {
           <Route element={<ProtectedRoute role="agent" />}>
             <Route path="/agent" element={<Suspense fallback={<div className="panel narrow center" role="status"><span className="spinner" aria-hidden="true" />Loading agent tools…</div>}><AgentPanel /></Suspense>} />
           </Route>
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<section className="panel narrow center">
+            <h1>Page not found</h1>
+            <Link className="button" to="/">Back home</Link>
+          </section>} />
         </Routes>
       </main>
     </>
