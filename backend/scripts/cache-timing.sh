@@ -40,7 +40,10 @@ measure() {
   local expected=$1 time cache
   time=$(api --dump-header "$headers" --output /dev/null --write-out '%{time_total}' "$base/hubs") || return
   cache=$(awk 'tolower($1) == "x-cache:" { sub(/\r$/, "", $2); print $2 }' "$headers")
-  printf 'X-Cache: %s | time_total: %s s\n' "${cache:-missing}" "$time" >&2
+  # curl reports seconds. Display milliseconds to match Postman.
+  local milliseconds
+  milliseconds=$(awk -v seconds="$time" 'BEGIN { printf "%.3f", seconds * 1000 }')
+  printf 'X-Cache: %s | time_total: %s ms\n' "${cache:-missing}" "$milliseconds" >&2
   if [[ "$cache" != "$expected" ]]; then
     echo "Expected X-Cache: $expected." >&2
     return 1
