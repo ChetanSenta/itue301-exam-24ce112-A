@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { request } from '../api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import ParcelCard from '../components/ParcelCard.jsx';
@@ -54,6 +54,7 @@ export default function MyParcelsPage() {
     }
   }
 
+  // Filter the fetched list locally whenever the selected status changes.
   const visible = parcels.filter(parcel => !filter || parcel.status === filter);
   return (
     <section>
@@ -66,7 +67,12 @@ export default function MyParcelsPage() {
       </div>
       {loading && <p role="status">Loading parcels…</p>}
       {error && <p role="alert">{error}</p>}
-      {!loading && !error && !visible.length && <p>No parcels match this status.</p>}
+      {!loading && !error && parcels.length === 0 && (
+        <p>You have no parcels yet. <Link to="/book">Book your first parcel.</Link></p>
+      )}
+      {!loading && !error && parcels.length > 0 && visible.length === 0 && (
+        <p>No parcels match this status.</p>
+      )}
       <div className="parcel-grid">
         {visible.map(parcel => <ParcelCard key={parcel._id} {...parcel} onCancel={cancel} cancelling={cancelling === parcel.trackingId} />)}
       </div>
