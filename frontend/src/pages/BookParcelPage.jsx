@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { request } from '../api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 
@@ -12,6 +13,7 @@ export default function BookParcelPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [parcel, setParcel] = useState(null);
+  const [copyStatus, setCopyStatus] = useState('');
   const weight = Number(form.weightKg);
   // Derive validation and the estimate from the current input.
   const validWeight = weight >= 0.1 && weight <= 30;
@@ -51,31 +53,58 @@ export default function BookParcelPage() {
     }
   }
 
+  async function copyTrackingId() {
+    try {
+      await navigator.clipboard.writeText(parcel.trackingId);
+      setCopyStatus('Copied');
+    } catch {
+      setCopyStatus('Copy unavailable. Select the tracking ID to copy it.');
+    }
+  }
+
+  function bookAnother() {
+    setForm(initial);
+    setParcel(null);
+    setCopyStatus('');
+  }
+
   return (
     <section className="panel narrow">
       <h1>Book a parcel</h1>
-      <form onSubmit={submit}>
-        <label>Origin hub
-          <select name="originHubId" value={form.originHubId} onChange={change} required>
+      {parcel ? (
+        <div className="success">
+          <h2>Parcel booked</h2>
+          <p>Tracking ID <strong className="tracking">{parcel.trackingId}</strong></p>
+          <p>Charged <strong>₹{parcel.charge}</strong></p>
+          <div className="actions">
+            <button type="button" className="secondary" onClick={copyTrackingId}>Copy</button>
+            <Link className="button" to="/my-parcels">My parcels</Link>
+            <button type="button" className="secondary" onClick={bookAnother}>Book another</button>
+          </div>
+          {copyStatus && <p role="status">{copyStatus}</p>}
+        </div>
+      ) : <form onSubmit={submit}>
+        <label htmlFor="origin-hub">Origin hub
+          <select id="origin-hub" name="originHubId" value={form.originHubId} onChange={change} required>
             <option value="">{loading ? 'Loading hubs…' : 'Select a hub'}</option>
-            {hubs.map(hub => <option key={hub._id} value={hub._id} disabled={!hub.isOperational}>{hub.name}</option>)}
+            {hubs.map(hub => <option key={hub._id} value={hub._id} disabled={!hub.isOperational}>{hub.name}{!hub.isOperational && ' (not operational)'}</option>)}
           </select>
         </label>
-        <label>Destination city<input name="destinationCity" value={form.destinationCity} onChange={change} required /></label>
+        <label htmlFor="destination-city">Destination city<input id="destination-city" name="destinationCity" value={form.destinationCity} onChange={change} required /></label>
         <label htmlFor="parcel-weight">Weight (kg)
           <input id="parcel-weight" name="weightKg" type="number" min="0.1" max="30" step="any"
             value={form.weightKg} onChange={change} required aria-invalid={invalidWeight}
-            aria-describedby={invalidWeight ? 'weight-error' : undefined} />
+            aria-describedby={invalidWeight ? 'weight-help weight-error' : 'weight-help'} />
         </label>
+        <p id="weight-help" className="muted">0.1–30 kg</p>
         {invalidWeight && <p id="weight-error" role="alert">Weight must be between 0.1 and 30 kg</p>}
-        <label>Service<select name="serviceType" value={form.serviceType} onChange={change}>
+        <label htmlFor="parcel-service">Service<select id="parcel-service" name="serviceType" value={form.serviceType} onChange={change}>
           <option value="standard">Standard</option><option value="express">Express</option>
         </select></label>
-        <p className="estimate">Estimated charge: {estimate === null ? '—' : `₹${estimate}`}</p>
+        <p className="summary">Estimated charge: {estimate === null ? '—' : `₹${estimate}`}</p>
         {error && <p role="alert">{error}</p>}
         <button disabled={busy || loading || invalidWeight}>{busy ? 'Booking…' : 'Book parcel'}</button>
-        {parcel && <p role="status">Booked <strong>{parcel.trackingId}</strong> for ₹{parcel.charge}.</p>}
-      </form>
+      </form>}
     </section>
   );
 }
