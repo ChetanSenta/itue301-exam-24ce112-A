@@ -56,10 +56,10 @@ Responses do not contain hypermedia controls.
 
 | Build | Main JavaScript | Gzipped |
 |---|---:|---:|
-| Before lazy loading | 251.58 kB | 79.65 kB |
-| After lazy loading | 252.69 kB | 80.17 kB |
+| Before lazy loading (original baseline) | 251.58 kB | 79.65 kB |
+| After lazy loading (current build) | 253.08 kB | 80.33 kB |
 
-In the final build, Vite emits `AgentPanel-GgkHYyBP.js` separately at 0.22 kB (0.19 kB gzipped). The main bundle grows by 1.11 kB because the agent panel is small and the split adds lazy-loading and preload code. Raw output is in the two build evidence files under `frontend/`.
+In the final build, Vite emits `AgentPanel-BeR3y6mv.js` separately at 0.22 kB (0.19 kB gzipped). The eager measurement predates the parcel UI polish, so the difference also includes those UI changes. Raw output is in the two build evidence files under `frontend/`.
 
 ## Hub cache timings
 
