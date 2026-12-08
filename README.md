@@ -32,6 +32,13 @@ npm run dev
 
 Open http://localhost:5173. The seed provides demo logins `cust@swiftparcel.com` / `Cust@123` and `agent@swiftparcel.com` / `Agent@123` for a disposable local database. From the root, run `backend/scripts/smoke-test.sh` against a freshly seeded server. It creates test bookings and toggles one hub twice, so use a development instance. The frontend production build is `npm run build --prefix frontend`.
 
+## Running the demo scripts
+
+Run these from the repository root with the seeded local backend running:
+
+- `./backend/scripts/demo-data.sh` creates six demo parcels across all five statuses. Run it once per development database.
+- `./backend/scripts/cache-timing.sh` measures three misses and three hits in milliseconds for comparison with Postman.
+
 ## API endpoints
 
 All paths are relative to `/api/v1`. Authenticated requests use a Bearer token.
@@ -56,10 +63,10 @@ Responses do not contain hypermedia controls.
 
 | Build | Main JavaScript | Gzipped |
 |---|---:|---:|
-| Before lazy loading (original baseline) | 251.58 kB | 79.65 kB |
-| After lazy loading (current build) | 253.08 kB | 80.33 kB |
+| Before lazy loading | 251.99 kB | 79.81 kB |
+| After lazy loading | 253.10 kB | 80.33 kB |
 
-In the final build, Vite emits `AgentPanel-BeR3y6mv.js` separately at 0.22 kB (0.19 kB gzipped). The eager measurement predates the parcel UI polish, so the difference also includes those UI changes. Raw output is in the two build evidence files under `frontend/`.
+Vite emits `AgentPanel-DRGm_i76.js` at 0.22 kB (0.18 kB gzipped). The lazy chunk is tiny because the panel is a placeholder, so the main bundle does not shrink noticeably. The build logs in `frontend/` use the same UI.
 
 ## Hub cache timings
 
@@ -76,7 +83,6 @@ TODO: Compare the measured averages and explain how avoiding the MongoDB query a
 
 ## Scaling to three instances
 
-Each instance has its own node-cache copy. A hub update clears only the cache on the instance that processed it, so other instances may serve stale data.
-EventEmitter delivers notifications in the process that handled the request. A crash can lose an event, and there is no cross-instance delivery or retry.
-Use shared Redis for the hub cache and a durable queue such as RabbitMQ for notification jobs.
-With shared dependencies, application instances can stay stateless and serve any request behind the load balancer.
+- Each instance has its own node-cache. A PATCH invalidates only that instance's copy, so others can serve stale hub data.
+- The in-process EventEmitter can lose events on a crash and provides no cross-instance delivery or retry.
+- Use shared Redis for hub caching and a durable RabbitMQ or BullMQ queue for notifications so instances remain stateless.
