@@ -7,6 +7,7 @@ export default function LoginPage() {
   const [registering, setRegistering] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const { token, role, login } = useAuth();
   const navigate = useNavigate();
 
@@ -35,13 +36,21 @@ export default function LoginPage() {
     <section className="panel narrow">
       <h1>{registering ? 'Create an account' : 'Sign in'}</h1>
       <form onSubmit={submit}>
-        {registering && <label>Name<input name="name" autoComplete="name" required /></label>}
-        <label>Email<input name="email" type="email" autoComplete="email" required /></label>
-        <label>Password<input name="password" type="password" autoComplete={registering ? 'new-password' : 'current-password'} required /></label>
+        {registering && <label htmlFor="login-name">Name<input id="login-name" name="name" autoComplete="name" required /></label>}
+        <label htmlFor="login-email">Email<input id="login-email" name="email" type="email" autoComplete="email" required /></label>
+        <div className="field">
+          <label htmlFor="login-password">Password</label>
+          <div className="password-field">
+            <input id="login-password" name="password" type={showPassword ? 'text' : 'password'}
+              autoComplete={registering ? 'new-password' : 'current-password'} required />
+            <button className="secondary" type="button" aria-controls="login-password"
+              onClick={() => setShowPassword(!showPassword)}>{showPassword ? 'Hide password' : 'Show password'}</button>
+          </div>
+        </div>
         {error && <p role="alert">{error}</p>}
-        <button disabled={busy}>{busy ? 'Please wait…' : registering ? 'Create account' : 'Sign in'}</button>
+        <button disabled={busy}>{registering ? (busy ? 'Creating account…' : 'Create account') : (busy ? 'Signing in…' : 'Sign in')}</button>
       </form>
-      <button className="secondary" disabled={busy} onClick={() => { setRegistering(!registering); setError(''); }}>
+      <button type="button" className="secondary" disabled={busy} onClick={() => { setRegistering(!registering); setShowPassword(false); setError(''); }}>
         {registering ? 'Return to sign in' : 'Create an account'}
       </button>
     </section>
