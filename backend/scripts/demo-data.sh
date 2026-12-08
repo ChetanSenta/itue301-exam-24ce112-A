@@ -26,13 +26,19 @@ login() {
     -d "{\"email\":\"$1\",\"password\":\"$2\"}" "$base/auth/login" | json token
 }
 
-customer=(-H "Authorization: Bearer $(login cust@swiftparcel.com Cust@123)")
-agent=(-H "Authorization: Bearer $(login agent@swiftparcel.com Agent@123)")
+customer_token=$(login cust@swiftparcel.com Cust@123)
+agent_token=$(login agent@swiftparcel.com Agent@123)
+customer=(-H "Authorization: Bearer $customer_token")
+agent=(-H "Authorization: Bearer $agent_token")
 
 # Recognize our own demo bookings, including a previous partial run.
 marker=' (SwiftParcel demo)'
 existing=$(api "${customer[@]}" "$base/parcels/my")
-if node -e 'const { parcels } = JSON.parse(require("node:fs").readFileSync(0, "utf8")); process.exit(parcels.some(parcel => parcel.destinationCity.endsWith(process.argv[1])) ? 0 : 1);' "$marker" <<< "$existing"; then
+has_demo=$(node -e '
+  const { parcels } = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+  console.log(parcels.some(parcel => parcel.destinationCity.endsWith(process.argv[1])));
+' "$marker" <<< "$existing")
+if [[ "$has_demo" == true ]]; then
   echo 'Demo bookings already exist. No parcels were added.' >&2
   exit 1
 fi
