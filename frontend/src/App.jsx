@@ -20,7 +20,7 @@ export default function App() {
             <Route path="/my-parcels" element={<MyParcelsPage />} />
           </Route>
           <Route element={<ProtectedRoute role="agent" />}>
-            <Route path="/agent" element={<Suspense fallback={<p role="status">Loading agent tools…</p>}><AgentPanel /></Suspense>} />
+            <Route path="/agent" element={<Suspense fallback={<div className="panel narrow center" role="status"><span className="spinner" aria-hidden="true" />Loading agent tools…</div>}><AgentPanel /></Suspense>} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
