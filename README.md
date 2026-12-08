@@ -63,10 +63,10 @@ Responses do not contain hypermedia controls.
 
 | Build | Main JavaScript | Gzipped |
 |---|---:|---:|
-| Before lazy loading | 251.99 kB | 79.81 kB |
-| After lazy loading | 253.10 kB | 80.33 kB |
+| Before lazy loading | 257.69 kB | 81.31 kB |
+| After lazy loading | 258.76 kB | 81.81 kB |
 
-Vite emits `AgentPanel-DRGm_i76.js` at 0.22 kB (0.18 kB gzipped). The lazy chunk is tiny because the panel is a placeholder, so the main bundle does not shrink noticeably. The build logs in `frontend/` use the same UI.
+Vite emits `AgentPanel-DCkOtqKs.js` at 0.37 kB (0.26 kB gzipped). The lazy chunk is tiny because the panel is a placeholder. The build logs in `frontend/` use the same UI.
 
 ## Hub cache timings
 
