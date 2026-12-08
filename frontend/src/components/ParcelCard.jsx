@@ -1,24 +1,31 @@
 const colors = {
-  booked: ['#dbeafe', '#1e40af'],
-  'in-transit': ['#ffedd5', '#9a3412'],
-  'out-for-delivery': ['#f3e8ff', '#6b21a8'],
-  delivered: ['#dcfce7', '#166534'],
-  cancelled: ['#e5e7eb', '#374151']
+  booked: ['var(--booked-bg)', 'var(--booked-text)'],
+  'in-transit': ['var(--in-transit-bg)', 'var(--in-transit-text)'],
+  'out-for-delivery': ['var(--out-for-delivery-bg)', 'var(--out-for-delivery-text)'],
+  delivered: ['var(--delivered-bg)', 'var(--delivered-text)'],
+  cancelled: ['var(--cancelled-bg)', 'var(--cancelled-text)']
 };
 
-export default function ParcelCard({ trackingId, destinationCity, weightKg, serviceType, status, charge, onCancel, cancelling }) {
+export default function ParcelCard({ trackingId, destinationCity, weightKg, serviceType, status, charge, onCancel }) {
   const [backgroundColor, color] = colors[status] || colors.cancelled;
+  const express = serviceType === 'express';
+
   return (
-    <article className="panel parcel">
-      <div className="split"><h2>{destinationCity}</h2><span className="badge" style={{ backgroundColor, color }}>{status}</span></div>
+    <article className="panel parcel" aria-label={`Parcel ${trackingId} to ${destinationCity}`}>
+      <div className="split">
+        <h2>{destinationCity}</h2>
+        <span className="badge" style={{ backgroundColor, color }} aria-label={`Status: ${status}`}>{status}</span>
+      </div>
       <p className="tracking">{trackingId}</p>
       <div className="split">
-        <span>{weightKg} kg · {serviceType === 'express' ? <strong>EXPRESS</strong> : 'Standard'}</span>
-        <strong>₹{charge}</strong>
+        <span>{weightKg} kg · {express ? 'Express' : 'Standard'}</span>
+        {express && <strong className="express">EXPRESS</strong>}
       </div>
-      {status === 'booked' && <button className="secondary" disabled={cancelling} onClick={() => onCancel(trackingId)}>
-        {cancelling ? 'Cancelling…' : 'Cancel'}
-      </button>}
+      <strong className="charge" aria-label={`Charge: ${charge} rupees`}>₹{charge}</strong>
+      {status === 'booked' && (
+        <button type="button" className="danger-outline" aria-label={`Cancel parcel ${trackingId}`}
+          onClick={() => onCancel(trackingId)}>Cancel</button>
+      )}
     </article>
   );
 }
