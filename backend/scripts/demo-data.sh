@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+base="${API_URL:-http://localhost:5000/api/v1}"
+
+api() {
+  curl --silent --show-error --fail-with-body --max-time 10 "$@"
+}
+
+# Use Node for JSON parsing so the script also works without jq.
+json() {
+  node -e '
+    const data = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+    const value = process.argv[1].split(".").reduce((object, key) => object[key], data);
+    if (value == null) process.exit(1);
+    console.log(value);
+  ' "$1"
+}
+
+login() {
+  api -H 'Content-Type: application/json' \
+    -d "{\"email\":\"$1\",\"password\":\"$2\"}" "$base/auth/login" | json token
+}
+
+customer=(-H "Authorization: Bearer $(login cust@swiftparcel.com Cust@123)")
+agent=(-H "Authorization: Bearer $(login agent@swiftparcel.com Agent@123)")
+
+# Recognize our own demo bookings, including a previous partial run.
+marker=' (SwiftParcel demo)'
+existing=$(api "${customer[@]}" "$base/parcels/my")
+if node -e 'const { parcels } = JSON.parse(require("node:fs").readFileSync(0, "utf8")); process.exit(parcels.some(parcel => parcel.destinationCity.endsWith(process.argv[1])) ? 0 : 1);' "$marker" <<< "$existing"; then
+  echo 'Demo bookings already exist. No parcels were added.' >&2
+  exit 1
+fi
+
+hubs=$(api "$base/hubs")
+hub=$(node -e '
+  const { hubs } = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+  const hub = hubs.find(({ isOperational }) => isOperational);
+  if (!hub) { console.error("No operational hub is available."); process.exit(1); }
+  console.log(hub._id);
+' <<< "$hubs")
+
+update_status() {
+  api -X PATCH "${agent[@]}" -H 'Content-Type: application/json' \
+    -d "{\"status\":\"$2\"}" "$base/parcels/$1/status"
+}
+
+while read -r city weight service target; do
+  parcel=$(api "${customer[@]}" -H 'Content-Type: application/json' \
+    -d "{\"originHubId\":\"$hub\",\"destinationCity\":\"$city$marker\",\"weightKg\":$weight,\"serviceType\":\"$service\"}" "$base/parcels")
+  id=$(json parcel._id <<< "$parcel")
+
+  # Advance through each permitted transition in order.
+  case "$target" in
+    in-transit|out-for-delivery|delivered)
+      for status in in-transit out-for-delivery delivered; do
+        parcel=$(update_status "$id" "$status")
+        if [[ "$status" == "$target" ]]; then break; fi
+      done
+      ;;
+    cancelled)
+      parcel=$(api -X PATCH "${customer[@]}" "$base/parcels/$id/cancel")
+      ;;
+  esac
+  printf '%s %s\n' "$(json parcel.trackingId <<< "$parcel")" "$(json parcel.status <<< "$parcel")"
+done <<'PARCELS'
+Mumbai 0.8 standard booked
+Pune 2.5 express in-transit
+Jaipur 4 standard out-for-delivery
+Delhi 6.2 express delivered
+Rajkot 1.3 standard cancelled
+Indore 3.6 standard booked
+PARCELS
