@@ -78,3 +78,5 @@ button:disabled { opacity: .55; cursor: not-allowed; }
   .page-heading label { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+.filtered-empty { margin-top: var(--s4); }
