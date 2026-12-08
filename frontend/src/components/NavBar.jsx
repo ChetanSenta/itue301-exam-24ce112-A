@@ -1,20 +1,26 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 
 export default function NavBar() {
-  const { token, role, logout } = useAuth();
+  const { token, role, customer, logout } = useAuth();
   const navigate = useNavigate();
   return (
     <header>
       <nav aria-label="Main navigation">
         <Link className="brand" to="/">SwiftParcel</Link>
-        <div className="nav-links">
-          {token && role === 'customer' && <>
-            <Link to="/book">Book a parcel</Link><Link to="/my-parcels">My parcels</Link>
-          </>}
-          {token && role === 'agent' && <Link to="/agent">Agent Panel</Link>}
-          {token && <button className="secondary" onClick={() => { logout(); navigate('/'); }}>Logout</button>}
-        </div>
+        {token && <>
+          <div className="nav-links">
+            {role === 'customer' && <>
+              <NavLink to="/book">Book a parcel</NavLink>
+              <NavLink to="/my-parcels">My parcels</NavLink>
+            </>}
+            {role === 'agent' && <NavLink to="/agent">Agent Panel</NavLink>}
+          </div>
+          <div className="nav-account">
+            <span className="identity"><strong>{customer?.name}</strong><span className="role">{role}</span></span>
+            <button className="secondary" onClick={() => { logout(); navigate('/'); }}>Logout</button>
+          </div>
+        </>}
       </nav>
     </header>
   );
