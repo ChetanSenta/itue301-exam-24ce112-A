@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Link, Route, Routes } from 'react-router-dom';
+import { Link, Route, Routes, useLocation } from 'react-router-dom';
 import NavBar from './components/NavBar.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import LoginPage from './pages/LoginPage.jsx';
@@ -9,10 +9,11 @@ import MyParcelsPage from './pages/MyParcelsPage.jsx';
 const AgentPanel = lazy(() => import('./pages/AgentPanel.jsx'));
 
 export default function App() {
+  const { pathname } = useLocation();
   return (
     <>
       <NavBar />
-      <main>
+      <main key={pathname} className="page-enter">
         <Routes>
           <Route path="/" element={<LoginPage />} />
           <Route element={<ProtectedRoute role="customer" />}>

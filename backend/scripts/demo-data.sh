@@ -31,13 +31,25 @@ agent_token=$(login agent@swiftparcel.com Agent@123)
 customer=(-H "Authorization: Bearer $customer_token")
 agent=(-H "Authorization: Bearer $agent_token")
 
-# Recognize our own demo bookings, including a previous partial run.
-marker=' (SwiftParcel demo)'
+# The fixture combinations identify partial runs without adding text to city names.
+fixtures=$(cat <<'PARCELS'
+Mumbai 0.8 standard booked
+Pune 2.5 express in-transit
+Jaipur 4 standard out-for-delivery
+Delhi 6.2 express delivered
+Rajkot 1.3 standard cancelled
+Indore 3.6 standard booked
+PARCELS
+)
 existing=$(api "${customer[@]}" "$base/parcels/my")
 has_demo=$(node -e '
   const { parcels } = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
-  console.log(parcels.some(parcel => parcel.destinationCity.endsWith(process.argv[1])));
-' "$marker" <<< "$existing")
+  const fixtures = process.argv[1].split("\n").map(row => row.split(" "));
+  console.log(parcels.some(parcel => fixtures.some(([city, weight, service]) =>
+    [city, city + " (SwiftParcel demo)"].includes(parcel.destinationCity) &&
+    Number(weight) === parcel.weightKg && service === parcel.serviceType
+  )));
+' "$fixtures" <<< "$existing")
 if [[ "$has_demo" == true ]]; then
   echo 'Demo bookings already exist. No parcels were added.' >&2
   exit 1
@@ -58,7 +70,7 @@ update_status() {
 
 while read -r city weight service target; do
   parcel=$(api "${customer[@]}" -H 'Content-Type: application/json' \
-    -d "{\"originHubId\":\"$hub\",\"destinationCity\":\"$city$marker\",\"weightKg\":$weight,\"serviceType\":\"$service\"}" "$base/parcels")
+    -d "{\"originHubId\":\"$hub\",\"destinationCity\":\"$city\",\"weightKg\":$weight,\"serviceType\":\"$service\"}" "$base/parcels")
   id=$(json parcel._id <<< "$parcel")
 
   # Advance through each permitted transition in order.
@@ -74,11 +86,4 @@ while read -r city weight service target; do
       ;;
   esac
   printf '%s %s\n' "$(json parcel.trackingId <<< "$parcel")" "$(json parcel.status <<< "$parcel")"
-done <<'PARCELS'
-Mumbai 0.8 standard booked
-Pune 2.5 express in-transit
-Jaipur 4 standard out-for-delivery
-Delhi 6.2 express delivered
-Rajkot 1.3 standard cancelled
-Indore 3.6 standard booked
-PARCELS
+done <<< "$fixtures"
