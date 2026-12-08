@@ -68,7 +68,10 @@ export default function MyParcelsPage() {
       {loading && <p role="status">Loading parcels…</p>}
       {error && <p role="alert">{error}</p>}
       {!loading && !error && parcels.length === 0 && (
-        <p>You have no parcels yet. <Link to="/book">Book your first parcel.</Link></p>
+        <div>
+          <p>You have no parcels yet.</p>
+          <Link to="/book">Book your first parcel.</Link>
+        </div>
       )}
       {!loading && !error && parcels.length > 0 && visible.length === 0 && (
         <p>No parcels match this status.</p>
