@@ -126,7 +126,15 @@ export default function MyParcelsPage() {
           <div className="parcel-grid">
             {visible.map(parcel => (
               <div key={parcel._id}>
-                <ParcelCard {...parcel} onCancel={askToCancel} />
+                <ParcelCard
+                  trackingId={parcel.trackingId}
+                  destinationCity={parcel.destinationCity}
+                  weightKg={parcel.weightKg}
+                  serviceType={parcel.serviceType}
+                  status={parcel.status}
+                  charge={parcel.charge}
+                  onCancel={askToCancel}
+                />
                 {confirmId === parcel.trackingId && (
                   <div className="panel" role="group" aria-label={`Confirm cancellation for ${parcel.trackingId}`}>
                     <p>Cancel this parcel?</p>
